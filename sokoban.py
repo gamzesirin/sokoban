@@ -1,8 +1,9 @@
 # Sokoban - Python Programlama final projesi
 # Kursun Part 14'teki Sokoban oyunu temel alınmıştır.
-# Eklenen özellik: oyun 3 seviyeden oluşur (seviye sistemi).
+# Eklenen özellikler: 3 seviyeli seviye sistemi ve U tuşu ile hamle geri alma.
 
 import copy
+import os
 import pygame
 
 # Haritadaki sayıların anlamları (kurstaki ile aynı)
@@ -27,6 +28,7 @@ class Level:
         # Başlangıç haritası bozulmasın diye kopyası ile oynanır
         self.map = copy.deepcopy(self.start_map)
         self.moves = 0
+        self.history = []              # geri alma için önceki haritalar
 
     def find_robot(self):
         for y in range(len(self.map)):
@@ -52,6 +54,10 @@ class Level:
             if self.map[box_new_y][box_new_x] in [WALL, BOX, BOX_ON_TARGET]:
                 return
 
+        # Hamle geçerli: harita değişmeden önce kopyası saklanır
+        self.history.append(copy.deepcopy(self.map))
+
+        if self.map[robot_new_y][robot_new_x] in [BOX, BOX_ON_TARGET]:
             self.map[robot_new_y][robot_new_x] -= BOX
             self.map[box_new_y][box_new_x] += BOX
 
@@ -59,6 +65,12 @@ class Level:
         self.map[robot_new_y][robot_new_x] += ROBOT
 
         self.moves += 1
+
+    def undo(self):
+        # Son hamleyi geri alır; geri alınacak hamle yoksa bir şey yapmaz
+        if self.history:
+            self.map = self.history.pop()
+            self.moves -= 1
 
     def is_solved(self):
         # Boş hedef ya da üstünde robot duran hedef kalmadıysa seviye bitmiştir
@@ -93,9 +105,11 @@ class Sokoban:
 
     def load_images(self):
         # Görseller harita kodlarıyla aynı sırada: images[0] zemin, images[1] duvar ...
+        # Yol bu dosyanın konumundan kurulur, böylece oyun her klasörden başlatılabilir
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "images")
         self.images = []
         for name in ["floor", "wall", "target", "box", "robot", "done", "target_robot"]:
-            self.images.append(pygame.image.load("images/" + name + ".png"))
+            self.images.append(pygame.image.load(os.path.join(folder, name + ".png")))
 
     def create_levels(self):
         # Tüm seviyeler aynı boyutta (7 satır, 17 sütun), dış kısımlar duvar
@@ -134,9 +148,12 @@ class Sokoban:
         return self.level_number == len(self.levels) - 1
 
     def next_level(self):
-        if not self.is_last_level():
+        # Son seviyeden sonra oyun ilk seviyeden yeniden başlar
+        if self.is_last_level():
+            self.level_number = 0
+        else:
             self.level_number += 1
-            self.level().reset()
+        self.level().reset()
 
     def main_loop(self):
         while True:
@@ -156,6 +173,8 @@ class Sokoban:
                 if event.key == pygame.K_DOWN:
                     self.level().move(1, 0)
 
+                if event.key == pygame.K_u:
+                    self.level().undo()
                 if event.key == pygame.K_F2:
                     self.level().reset()
                 if event.key == pygame.K_RETURN and self.level().is_solved():
@@ -177,12 +196,12 @@ class Sokoban:
 
         text_y = self.height * self.scale + 10
         self.draw_text(f"Seviye {self.level_number + 1}/{len(self.levels)}: {level.name}", 25, text_y)
-        self.draw_text(f"Hamle: {level.moves}", 330, text_y)
-        self.draw_text("F2 = yeniden   Esc = çıkış", 520, text_y)
+        self.draw_text(f"Hamle: {level.moves}", 310, text_y)
+        self.draw_text("U = geri al   F2 = yeniden   Esc = çıkış", 460, text_y)
 
         if level.is_solved():
             if self.is_last_level():
-                self.draw_message("Tebrikler, tüm seviyeleri bitirdin!")
+                self.draw_message("Tebrikler, tüm seviyeleri bitirdin! Enter = baştan başla")
             else:
                 self.draw_message("Seviye tamamlandı! Enter = sonraki seviye")
 
@@ -193,10 +212,10 @@ class Sokoban:
         self.window.blit(text, (x, y))
 
     def draw_message(self, message):
-        # Mesajı oyun alanının ortasına, siyah bir kutunun üstüne yazar
+        # Mesajı en üstteki duvar satırına yazar, böylece kutuları ve robotu örtmez
         text = self.game_font.render(message, True, (255, 0, 0))
         text_x = self.scale * self.width / 2 - text.get_width() / 2
-        text_y = self.scale * self.height / 2 - text.get_height() / 2
+        text_y = self.scale / 2 - text.get_height() / 2
         pygame.draw.rect(self.window, (0, 0, 0), (text_x, text_y, text.get_width(), text.get_height()))
         self.window.blit(text, (text_x, text_y))
 
