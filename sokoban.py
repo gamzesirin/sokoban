@@ -196,7 +196,7 @@ class Sokoban:
 
         text_y = self.height * self.scale + 10
         self.draw_text(f"Seviye {self.level_number + 1}/{len(self.levels)}: {level.name}", 25, text_y)
-        self.draw_text(f"Hamle: {level.moves}", 310, text_y)
+        self.draw_text(f"Hamle: {level.moves}", 330, text_y)
         self.draw_text("U = geri al   F2 = yeniden   Esc = çıkış", 460, text_y)
 
         if level.is_solved():
