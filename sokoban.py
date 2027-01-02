@@ -183,8 +183,8 @@ class Sokoban:
 
                 if event.key == pygame.K_u:
                     self.level().undo()            # U: son hamleyi geri al
-                if event.key == pygame.K_F2:
-                    self.level().reset()           # F2: seviyeyi baştan başlat
+                if event.key in (pygame.K_F2, pygame.K_r):
+                    self.level().reset()           # F2 veya R: seviyeyi baştan başlat
                 if event.key == pygame.K_RETURN and self.level().is_solved():
                     self.next_level()              # Enter: seviye bittiyse sonrakine geç
                 if event.key == pygame.K_ESCAPE:
@@ -207,7 +207,7 @@ class Sokoban:
         text_y = self.height * self.scale + 10     # yazıların dikey konumu
         self.draw_text(f"Seviye {self.level_number + 1}/{len(self.levels)}: {level.name}", 25, text_y)
         self.draw_text(f"Hamle: {level.moves}", 330, text_y)
-        self.draw_text("U = geri al   F2 = yeniden   Esc = çıkış", 460, text_y)
+        self.draw_text("U = geri al   F2/R = yeniden   Esc = çıkış", 460, text_y)
 
         # Seviye çözüldüyse tebrik mesajı gösterilir
         if level.is_solved():

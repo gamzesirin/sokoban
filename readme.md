@@ -6,6 +6,6 @@ pip install pygame
 python sokoban.py
 
 ## Tuşlar
-Ok tuşları: hareket | U: geri al | F2: yeniden başlat | Enter: sonraki seviye | Esc: çıkış
+Ok tuşları: hareket | U: geri al | F2 veya R: yeniden başlat | Enter: sonraki seviye | Esc: çıkış
 
 Rapor: Rapor_Gamze_Şirin.pdf
